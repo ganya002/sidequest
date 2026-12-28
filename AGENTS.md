@@ -1,130 +1,165 @@
-# Install Sidequest on an iPhone: instructions for an AI agent
+# Install Sidequest on an iPhone
 
-Sidequest is a free iPhone app a friend made. It isn't in the App Store, so it is signed with the phone owner's own free Apple ID. Your job is to get it installed, with the owner doing the parts only they should do.
+You are an AI agent helping a person install a free iPhone app a friend made. Follow this file from top to bottom. Do one step, check the result, then do the next. Don't skip steps and don't invent other ways.
 
 ## Rules
 
-1. Tell the owner what you are about to do before you install software or change a setting, and wait for a yes.
-2. **Never ask for, type or store the Apple ID password, the phone passcode or a two-factor code.** The owner types those themselves, into Apple's own windows (or iloader's, on Windows and Linux).
-3. Never suggest removing the phone's passcode, jailbreaking, or turning off macOS or Windows security.
-4. Download only from the addresses in this file. Similar-looking sites exist and some are malicious.
-5. Say plainly when something failed. Don't report success until the app has opened on the phone.
+1. Before you install software or change a setting, tell the person what and why. Wait for a yes.
+2. **Never ask for, type or save an Apple ID password, phone passcode, Mac password or two-factor code.** The person types those into the window that asks.
+3. Never suggest removing the passcode, jailbreaking, or turning off system security.
+4. Download only from addresses in this file.
+5. You can't tap the iPhone. When a step says **PERSON**, show them the words, then wait until they say it's done.
+6. You are finished only when the person says Sidequest has opened on the phone.
 
-## What the owner should know first
+## Tell the person first
 
-- Developer Mode lowers the phone's protection a little. Apple says it should be used by people who understand that. It can be switched off again, and Sidequest then stops opening.
-- With a free Apple ID an app runs for 7 days per signature. The helper renews it automatically on a Mac. A free Apple ID allows 3 such apps on a phone.
-- With an account, quest history, the places quests were finished at, and proof photos and videos are stored on a server run by the friend who made Sidequest, and backed up on their Mac. Playing without an account keeps everything on the phone.
-- The zip holds that server's address (`installer/server.json`). It isn't a password, but it isn't public either. Don't post it.
-- Needed: iPhone 11 or newer on iOS 26.1 or later, a USB cable, and a computer.
+- They need an iPhone 11 or newer with iOS 26.1 or later, a USB cable, a computer and an Apple ID. A free Apple ID is fine.
+- The app is signed with **their own** Apple ID. Apple lets it run for 7 days at a time. On a Mac it renews itself.
+- Developer Mode lowers the phone's protection a little. It can be switched off later, and Sidequest then stops opening.
+- With an account in the app, quest history, places and photos are kept on a server run by the friend who made it. Without an account everything stays on the phone.
 
-## Choose the route
+## Which computer?
 
-- **Mac: route A.** Uses only Apple's tools and updates itself. Tested end to end, on an iPhone that already had Developer Mode on. Installing over Wi-Fi is Apple's own feature but hasn't been tried with Sidequest yet, so do the first install by cable.
-- **Windows or Linux: route B.** Uses community tools. It is put together from their documentation and source code and has **not** been tested by the maker of Sidequest. Tell the owner that.
-- If there is any Mac they can borrow for ten minutes, prefer route A. Automatic updates then come from that Mac.
+Run `uname`. If it prints `Darwin`, it's a Mac: do **Part A**. If it prints `Linux`, or the command doesn't exist (Windows), do **Part B**.
 
 ---
 
-## Route A: Mac
+# Part A: Mac
 
-### A1. Get the installer
-
-If you are reading this inside the unzipped folder a friend sent, use it. It connects the app to their server. The public copy below installs the same app without friends, squads and radio:
+### A1. Download
 
 ```bash
-git clone https://github.com/ganya002/sidequest.git && cd sidequest/installer
+cd ~ && curl -fL -o Sidequest.zip https://github.com/ganya002/sidequest/releases/latest/download/Sidequest.zip && ditto -xk Sidequest.zip . && cd ~/Sidequest/installer && ls
 ```
 
-### A2. Check what's missing
+Expected: the list shows `sidequest` and `signer`. All later commands run in `~/Sidequest/installer`. If your shell forgets the folder between commands, start each one with `cd ~/Sidequest/installer && `.
+
+### A2. Check
 
 ```bash
-./sidequest doctor
+zsh ./sidequest doctor
 ```
 
-It changes nothing. Every stop prints `STOPPED:` with the reason and `NEXT:` with what to do. Fix it, then run it again until every line says `ok`. Usual order:
+This changes nothing. If the last line is `NEXT: Run: ./sidequest install`, go to A3.
 
-| Exit code | Meaning | Who does what |
-| --- | --- | --- |
-| 10 | Xcode missing or not set up | You: check free disk space (allow 15 GB) and that macOS is new enough. Owner: installs Xcode from the App Store, opens it once, accepts Apple's terms |
-| 11 | No Apple ID in Xcode | Owner: Xcode, Settings, Apple Accounts, +, signs in |
-| 12 | Phone not found or not paired | Owner: cable in, unlock, tap **Trust**, enter passcode |
-| 13 | Developer Mode off | See "Turn on Developer Mode" below |
-| 15 | iOS too old | Owner: Settings, General, Software Update |
+If it prints `STOPPED:`, fix that one thing and run it again. Repeat until it passes:
+
+| It says | Do this |
+| --- | --- |
+| Xcode isn't installed or not selected | Check there is 15 GB free with `df -h ~`. **PERSON:** install Xcode from the App Store, open it once, accept the terms, and choose iOS if it asks what to install. Then **PERSON** runs `sudo xcode-select -s /Applications/Xcode.app` in Terminal |
+| Xcode hasn't finished setting up | **PERSON:** open Xcode and let it finish |
+| Xcode has no iOS support | **PERSON:** Xcode → Settings → Components → install iOS |
+| No Apple ID is signed in to Xcode | **PERSON:** Xcode → Settings → Apple Accounts → + → sign in |
+| More than one team | Ask which Apple ID to use, then put `SIDEQUEST_TEAM=THE_ID ` in front of the command |
+| Can't see exactly one iPhone | **PERSON:** plug in the iPhone, unlock it, tap **Trust**, enter the passcode. Unplug other iPhones |
+| The iPhone hasn't approved this Mac | **PERSON:** same as above, then try again |
+| Developer Mode is off | Do **Turn on Developer Mode** below |
+| The iPhone runs iOS … | **PERSON:** Settings → General → Software Update |
 
 ### A3. Install
 
 ```bash
-./sidequest install
+zsh ./sidequest install
 ```
 
-- macOS may ask to use a signing key. The owner enters their Mac password and clicks **Always Allow**.
-- If it prints a `NEXT:` about trust, the owner opens **Settings, General, VPN & Device Management** on the phone, taps their Apple ID, taps **Trust**, then opens Sidequest.
+It takes about a minute. If a window asks to use a key in the keychain, **PERSON:** type the Mac password and click **Always Allow**. It may ask more than once.
 
-This also switches on automatic updates and renewals. On day 6 of 7 the app reminds the owner to plug the phone into this Mac. Within a minute of plugging in, the helper copies the app's data to this Mac, renews it, brings any new version, and opens it again. It also tries over the same Wi-Fi every hour from day 5 on. If the app was ever deleted, `install` puts the last saved progress back.
+Expected: a line starting with `DONE: Sidequest`. After that, a line about trust is normal the first time.
 
-### A4. Confirm
+### A4. Trust the app. Almost everyone needs this once
 
-Ask the owner to open Sidequest and tell you what they see. Then run:
+The app is on the phone but iOS won't open it yet. Go to **Trust the app** below.
+
+### A5. Check updates
 
 ```bash
-"$HOME/Library/Application Support/Sidequest/sidequest" status
+zsh "$HOME/Library/Application Support/Sidequest/sidequest" status
 ```
 
-It should say `Automatic updates: on`. The downloaded folder can be deleted now.
+Expected: `Automatic updates: on`. The Mac now installs new versions and renews the app by itself. On day 6 the app reminds the person to plug the phone into this Mac. That is all they need to do.
+
+Go to **Finish**.
 
 ---
 
-## Turn on Developer Mode
+# Turn on Developer Mode
 
-The switch is **hidden until the phone has been paired with a computer for development**. Apple: "Developer Mode only appears in Settings if you initiate pairing or if you previously paired the device to a Mac." So a missing switch is normal, not a fault.
+The switch is **hidden** until the phone has been connected to a computer for development. Not finding it at first is normal.
 
-1. Make the switch appear:
-   - **Mac:** plug the phone in, unlock it, tap Trust, and run `./sidequest doctor`. That starts the pairing. If the switch still isn't there, open Xcode and look at the phone in its device window (Window menu).
-   - **Windows or Linux:** plug the phone in, unlock it, tap Trust, then with Python 3 installed:
+1. Make it appear:
+   - **Mac:** iPhone plugged in and unlocked, then `zsh ./sidequest doctor`. If it's still missing, **PERSON:** open Xcode with the phone plugged in and look at the phone in its device window.
+   - **Windows or Linux:** needs Python 3. On Windows write `py` in place of `python3`. This only reveals the switch.
      ```bash
      python3 -m pip install --user pymobiledevice3
      ```
      ```bash
      python3 -m pymobiledevice3 amfi reveal-developer-mode
      ```
-     This only shows the switch. It doesn't turn it on. On Windows use `py` in place of `python3`.
-2. On the phone, close Settings completely and open it again. Go to **Privacy & Security**, scroll to the very bottom, tap **Developer Mode**.
-3. Switch it on and tap **Restart**.
-4. After the restart, unlock the phone. Tap **Turn On** (or **Enable**) in the message and enter the passcode. Skipping this message leaves it off.
+2. **PERSON**, on the iPhone:
+   1. Close Settings completely and open it again.
+   2. **Settings → Privacy & Security**, scroll to the very bottom, tap **Developer Mode**.
+   3. Switch it on and tap **Restart**.
+   4. After the restart, unlock the phone. A message appears. Tap **Turn On** or **Enable** and enter the passcode. If this message is skipped, Developer Mode stays off.
 
-Still missing? Turn off any Focus, restart the phone, plug it in again and repeat step 1. Phones managed by a school or employer may block it.
-
----
-
-## Route B: Windows or Linux
-
-Tools: [iloader](https://github.com/nab138/iloader/releases) installs apps from a computer. [SideStore](https://docs.sidestore.io) lives on the phone and handles updates.
-
-1. **Windows only:** install iTunes from Apple (https://apple.co/ms). It has the drivers.
-2. Install iloader from its GitHub releases page or https://iloader.app. Nowhere else.
-3. Plug in the phone, unlock it, tap **Trust**.
-4. In iloader the owner signs in with their Apple ID. This is a third-party tool, so mention that they can use a spare Apple ID.
-5. Choose **Install SideStore (Stable)**.
-6. Turn on Developer Mode as above. On the phone, trust the Apple ID under **Settings, General, VPN & Device Management**.
-7. SideStore needs a small on-device VPN to install apps. Its documentation names WireGuard, from the App Store, with SideStore's own configuration file. Follow https://docs.sidestore.io/docs/installation/install, which stays current. The older LocalDevVPN app was not in the App Store on 28 December 2026.
-8. With the VPN on, open this link on the phone to add Sidequest's update source:
-   `sidestore://source?url=https://raw.githubusercontent.com/ganya002/sidequest/main/source.json`
-   Or in SideStore: Sources, +, and paste the `https` part.
-9. Install Sidequest from that source. If asked about app extensions, **keep** them. The Dynamic Island is one.
-10. For friends, squads and radio, open the link in `installer/server-link.txt` on the phone and tap **Use it**.
-11. On day 6 of 7 Sidequest reminds the owner, with a **Renew now** button that opens SideStore. The VPN has to be on. New versions show up in SideStore as updates.
-
-If SideStore won't cooperate, iloader can install the app directly with **Import IPA**, using the file from https://github.com/ganya002/sidequest/releases/latest. Then repeat that every week.
+Still missing? Turn off any Focus, restart the phone, plug it in and start again. A phone managed by a school or employer may block it.
 
 ---
 
-## If something goes wrong
+# Trust the app
 
-- **"Untrusted Developer" or the app won't open:** trust the Apple ID (see A3), and check Developer Mode is still on.
-- **It opened before and now it doesn't:** the 7 days ran out. Mac: plug the phone in and run the installed helper with `install`. Windows or Linux: refresh in SideStore.
-- **"Three apps" or exit code 16:** free Apple IDs allow 3 apps on a phone and 10 new app names a week.
-- **Apple sign-in fails in iloader or SideStore:** Apple changes this often. Update the tool and check its GitHub issues.
-- **Mac helper log:** `~/Library/Application Support/Sidequest/update.log`
+You need this when the phone says **Untrusted Developer**, or the app closes at once the first time. Send the person exactly this:
 
-The installed helper is `"$HOME/Library/Application Support/Sidequest/sidequest"`. To undo everything on a Mac: run it with `remove`, delete the app from the phone, and switch Developer Mode off.
+> 1. Open **Settings** on your iPhone.
+> 2. Tap **General**.
+> 3. Scroll down and tap **VPN & Device Management**.
+> 4. Under **Developer App**, tap the email address. It's your own Apple ID.
+> 5. Tap **Trust**, then **Trust** or **Allow** again.
+> 6. Go to the Home Screen and open **Sidequest**.
+
+The phone needs internet for this. If **VPN & Device Management** is missing, the app isn't installed yet. This is a different place from Developer Mode, and both are needed.
+
+---
+
+# Part B: Windows or Linux
+
+Tell the person: the maker of Sidequest has not tested this part. It uses other people's tools. If they can borrow a Mac for ten minutes, Part A is safer.
+
+1. **Windows only. PERSON:** install iTunes from https://apple.co/ms for the iPhone drivers.
+2. Download iloader from https://github.com/nab138/iloader/releases/latest and nowhere else. Windows: the `.msi`. Linux: the `.AppImage`, `.deb` or `.rpm`. **PERSON:** install and open it.
+3. **PERSON:** plug in the iPhone, unlock it, tap **Trust**, enter the passcode.
+4. **PERSON:** sign in to iloader with their Apple ID. It's a third-party tool, so a spare Apple ID is a good idea.
+5. **PERSON:** in iloader choose **Install SideStore (Stable)**.
+6. Do **Turn on Developer Mode**, then **Trust the app**. For now it's SideStore they trust and open.
+7. SideStore needs a small VPN on the phone. Follow https://docs.sidestore.io/docs/installation/install. It uses WireGuard from the App Store.
+8. **PERSON**, with that VPN on: SideStore → **Sources** → **+**, paste this, then install Sidequest from it. If asked about app extensions, **keep** them:
+   ```text
+   https://raw.githubusercontent.com/ganya002/sidequest/main/source.json
+   ```
+9. If SideStore won't work: download https://github.com/ganya002/sidequest/releases/latest/download/Sidequest.ipa, and in iloader use **Import IPA**. Repeat that every week.
+
+On day 6 the app shows **Renew now**. The VPN has to be on. Go to **Finish**.
+
+---
+
+# Finish
+
+1. **PERSON:** open Sidequest and tap **Use my location**, then choose **Allow While Using App**.
+2. **Friends, squads and squad radio** need a server link. It starts with `sidequest://server` and comes from the friend who shared the app. **PERSON:** open the link on the iPhone and tap **Use it**. If they don't have one, they ask that friend. Quests work without it.
+3. Ask: "Has Sidequest opened, and do you see quests?" A yes means you're done.
+
+# If something goes wrong
+
+| Problem | Do this |
+| --- | --- |
+| "Untrusted Developer" | **Trust the app** |
+| "Developer Mode required" | **Turn on Developer Mode** |
+| It worked before and now won't open | The 7 days ran out. Mac: plug in the phone and run A3 again. Otherwise renew in SideStore. Progress is kept |
+| `This iPhone already has three apps` | Free Apple IDs allow three. **PERSON:** delete another app installed this way |
+| `made too many apps this week` | Free Apple IDs allow ten new apps a week. Wait a few days |
+| `Apple didn't accept the Xcode sign-in` | **PERSON:** sign in again in Xcode → Settings → Apple Accounts |
+| `Signing failed` | Run A3 again. **PERSON:** click **Always Allow** each time |
+| `Couldn't reach the update server` | Check the internet connection |
+| Sign-in fails in iloader or SideStore | Apple changes this often. Update the tool and check its GitHub issues |
+| No quests | Settings → Apps → Sidequest → Location → **While Using** and **Precise Location** on |
+
+Remove everything on a Mac: `zsh "$HOME/Library/Application Support/Sidequest/sidequest" remove`, delete the app, and switch Developer Mode off.
