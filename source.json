@@ -17,12 +17,12 @@
       "versions": [
         {
           "version": "1.0",
-          "buildVersion": "4",
+          "buildVersion": "5",
           "date": "2026-12-28",
-          "localizedDescription": "The arrow follows real walking routes. Make your own sidequests with +, meet in the middle, streaks, a proper level-up, and squad radio with the phone locked.",
-          "downloadURL": "https://github.com/ganya002/sidequest/releases/download/v1.0-4/Sidequest.ipa",
-          "size": 10784356,
-          "sha256": "48ea0f1510bd98c03e1fb757a668f0d45269ff487478ae3c5362428edb7548b7",
+          "localizedDescription": "The talk key reacts instantly and turns orange when the mic is really on. A calmer main screen and less text everywhere.",
+          "downloadURL": "https://github.com/ganya002/sidequest/releases/download/v1.0-5/Sidequest.ipa",
+          "size": 10789318,
+          "sha256": "b7dba3ced65042d258566e6b7459d4058673ddeb5eabbd5be825433d88ffd6fe",
           "minOSVersion": "26.1"
         }
       ],
