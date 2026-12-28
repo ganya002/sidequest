@@ -29,10 +29,10 @@ Run `uname`. If it prints `Darwin`, it's a Mac: do **Part A**. If it prints `Lin
 ### A1. Download
 
 ```bash
-cd ~ && curl -fL -o Sidequest.zip https://github.com/ganya002/sidequest/releases/latest/download/Sidequest.zip && ditto -xk Sidequest.zip . && cd ~/Sidequest/installer && ls
+cd ~ && curl -fL -o Sidequest.zip https://github.com/ganya002/sidequest/releases/latest/download/Sidequest.zip && ditto -xk Sidequest.zip . && cd ~/Sidequest/installer && test -f sidequest && echo READY
 ```
 
-Expected: the list shows `sidequest` and `signer`. All later commands run in `~/Sidequest/installer`. If your shell forgets the folder between commands, start each one with `cd ~/Sidequest/installer && `.
+Expected: the last line is `READY`. All later commands run in `~/Sidequest/installer`. If your shell forgets the folder between commands, start each one with `cd ~/Sidequest/installer && `.
 
 ### A2. Check
 
