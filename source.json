@@ -17,12 +17,12 @@
       "versions": [
         {
           "version": "1.0",
-          "buildVersion": "2",
+          "buildVersion": "3",
           "date": "2026-12-28",
-          "localizedDescription": "Accounts, friends, squads and squad radio. Your progress can now be saved on a server too, and day 6 comes with a reminder.",
-          "downloadURL": "https://github.com/ganya002/sidequest/releases/download/v1.0-2/Sidequest.ipa",
-          "size": 10669108,
-          "sha256": "fa9724bf8835da489615fed7c5fb826a0007327097b367166d84a02e410320e1",
+          "localizedDescription": "A proper first start: location, account, your own mark and the radio, in one go.",
+          "downloadURL": "https://github.com/ganya002/sidequest/releases/download/v1.0-3/Sidequest.ipa",
+          "size": 10683596,
+          "sha256": "2bef533898dbe9bde74f240e2721650df954ced91f2c958859977d9726cde93e",
           "minOSVersion": "26.1"
         }
       ],
