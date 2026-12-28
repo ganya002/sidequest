@@ -17,12 +17,12 @@
       "versions": [
         {
           "version": "1.0",
-          "buildVersion": "3",
+          "buildVersion": "4",
           "date": "2026-12-28",
-          "localizedDescription": "A proper first start: location, account, your own mark and the radio, in one go.",
-          "downloadURL": "https://github.com/ganya002/sidequest/releases/download/v1.0-3/Sidequest.ipa",
-          "size": 10683596,
-          "sha256": "2bef533898dbe9bde74f240e2721650df954ced91f2c958859977d9726cde93e",
+          "localizedDescription": "The arrow follows real walking routes. Make your own sidequests with +, meet in the middle, streaks, a proper level-up, and squad radio with the phone locked.",
+          "downloadURL": "https://github.com/ganya002/sidequest/releases/download/v1.0-4/Sidequest.ipa",
+          "size": 10784356,
+          "sha256": "48ea0f1510bd98c03e1fb757a668f0d45269ff487478ae3c5362428edb7548b7",
           "minOSVersion": "26.1"
         }
       ],
