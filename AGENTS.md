@@ -18,7 +18,7 @@ Sidequest is a free iPhone app a friend made. It isn't in the App Store, so it i
 
 ## Choose the route
 
-- **Mac: route A.** Uses only Apple's tools, updates itself, and has been tested end to end.
+- **Mac: route A.** Uses only Apple's tools and updates itself. Tested end to end, on an iPhone that already had Developer Mode on. Installing over Wi-Fi is Apple's own feature but hasn't been tried with Sidequest yet, so do the first install by cable.
 - **Windows or Linux: route B.** Uses community tools. It is put together from their documentation and source code and has **not** been tested by the maker of Sidequest. Tell the owner that.
 - If there is any Mac they can borrow for ten minutes, prefer route A. Automatic updates then come from that Mac.
 
@@ -121,9 +121,9 @@ If SideStore won't cooperate, iloader can install the app directly with **Import
 ## If something goes wrong
 
 - **"Untrusted Developer" or the app won't open:** trust the Apple ID (see A3), and check Developer Mode is still on.
-- **It opened before and now it doesn't:** the 7 days ran out. Mac: plug the phone in and run the `update` command of the installed helper. Windows or Linux: refresh in SideStore.
+- **It opened before and now it doesn't:** the 7 days ran out. Mac: plug the phone in and run the installed helper with `install`. Windows or Linux: refresh in SideStore.
 - **"Three apps" or exit code 16:** free Apple IDs allow 3 apps on a phone and 10 new app names a week.
 - **Apple sign-in fails in iloader or SideStore:** Apple changes this often. Update the tool and check its GitHub issues.
 - **Mac helper log:** `~/Library/Application Support/Sidequest/update.log`
 
-To undo everything on a Mac: run the helper with `remove`, delete the app from the phone, and switch Developer Mode off.
+The installed helper is `"$HOME/Library/Application Support/Sidequest/sidequest"`. To undo everything on a Mac: run it with `remove`, delete the app from the phone, and switch Developer Mode off.
