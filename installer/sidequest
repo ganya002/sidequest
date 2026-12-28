@@ -4,16 +4,18 @@
 #
 #   ./sidequest doctor      check what's ready, change nothing
 #   ./sidequest install     install or repair, then switch on automatic updates
-#   ./sidequest update      update now if there's something new (the hourly helper runs this)
+#   ./sidequest update      update or renew now if it's due
+#   ./sidequest backup      save the app's data from the phone to this Mac
 #   ./sidequest status      what's installed and when it was last checked
 #   ./sidequest remove      switch off automatic updates (the app stays on the phone)
 setopt pipefail no_unset
 FEED="${SIDEQUEST_FEED:-https://raw.githubusercontent.com/ganya002/sidequest/main/latest.json}"
-HOME_DIR="$HOME/Library/Application Support/Sidequest"
+HOME_DIR="${SIDEQUEST_HOME:-$HOME/Library/Application Support/Sidequest}"
 AGENT="$HOME/Library/LaunchAgents/app.sidequest.updater.plist"
 PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 HERE="${0:A:h}"; CONFIG="$HOME_DIR/config"; LOG="$HOME_DIR/update.log"
-QUIET=0
+QUIET=0; PLUGGED_IN=0
+BACKUPS="$HOME_DIR/phone-backup"; DATA=("Library/Application Support" "Documents" "Library/Preferences")
 typeset -A C; C=()
 
 say()  { print -r -- "$@"; }
@@ -72,6 +74,30 @@ fetch_feed() {
   [[ "$NEW_BUILD" == <-> && "$IPA_SHA" =~ ^[0-9a-f]{64}$ && "$IPA_URL" == https://github.com/ganya002/sidequest/releases/download/* || -n "${SIDEQUEST_FEED:-}" ]] || stop 21 "The update information looks wrong, so nothing was installed."
 }
 
+is_installed() { xcrun devicectl device info apps --device "$PHONE" --bundle-id "${C[SQ_ID]}" 2>/dev/null | grep -q "${C[SQ_ID]}"; }
+running_pid() { xcrun devicectl device info processes --device "$PHONE" 2>/dev/null | awk '/SideQuest.app\/SideQuest *$/ {print $1; exit}'; }
+
+# Copies everything the app has stored to this Mac. Keeps the five newest copies.
+backup_phone() {
+  local to="$BACKUPS/$(date +%Y%m%d-%H%M%S)" folder
+  mkdir -p "$to"; chmod 700 "$BACKUPS"
+  for folder in $DATA; do xcrun devicectl device copy from --device "$PHONE" --domain-type appDataContainer --domain-identifier "${C[SQ_ID]}" --source "$folder" --destination "$to/${folder:t}" >/dev/null 2>&1; done
+  if [[ -f "$to/Application Support/default.store" ]]; then
+    say "Saved your progress to this Mac"
+    local old=("$BACKUPS"/*(N/On)); (( ${#old} > 5 )) && rm -rf ${old[6,-1]}
+    return 0
+  fi
+  rm -rf "$to"; return 1
+}
+# Only for a phone where the app was missing. Never overwrites newer progress.
+restore_phone() {
+  local copies=("$BACKUPS"/*(N/On)) folder; (( ${#copies} )) || return 0
+  for folder in $DATA; do
+    [[ -d "${copies[1]}/${folder:t}" ]] && xcrun devicectl device copy to --device "$PHONE" --domain-type appDataContainer --domain-identifier "${C[SQ_ID]}" --source "${copies[1]}/${folder:t}" --destination "$folder" >/dev/null 2>&1
+  done
+  say "Put your saved progress back on the phone"
+}
+
 # Gets a fresh 7-day profile from Apple, signs the downloaded app with it, and puts it on the phone.
 sign_and_install() {
   local work=$(mktemp -d) id="${C[SQ_ID]}"
@@ -105,18 +131,29 @@ sign_and_install() {
   plutil -replace CFBundleIdentifier -string "$id" "$app/Info.plist"
   plutil -replace CFBundleIdentifier -string "$id.island" "$island/Info.plist"
   plutil -replace SQInstaller -string mac "$app/Info.plist"
+  if [[ -f "$HOME_DIR/server.json" ]]; then
+    plutil -replace SupabaseHost -string "$(json "$HOME_DIR/server.json" host)" "$app/Info.plist"; plutil -replace SupabaseAnonKey -string "$(json "$HOME_DIR/server.json" key)" "$app/Info.plist"
+  fi
   local item; for item in "$app"/Frameworks/*(N); do codesign --force --timestamp=none --sign "$identity" "$item" 2>>"$work/sign.log" || { tail -3 "$work/sign.log"; stop 18 "Signing failed." "If macOS asks to use a key in the keychain, the Mac's owner clicks Always Allow. Then try again."; }; done
   codesign --force --timestamp=none --sign "$identity" --entitlements "$work/island.ent" "$island" 2>>"$work/sign.log" && codesign --force --timestamp=none --sign "$identity" --entitlements "$work/app.ent" "$app" 2>>"$work/sign.log" \
     && codesign --verify --deep --strict "$app" || { tail -3 "$work/sign.log"; stop 18 "Signing failed." "If macOS asks to use a key in the keychain, the Mac's owner clicks Always Allow. Then try again."; }
 
+  local had=0 pid=""; is_installed && had=1
+  if (( had )); then
+    # Close it first, so the copy is complete. Installing would close it anyway.
+    pid=$(running_pid); [[ -n "$pid" ]] && xcrun devicectl device process terminate --device "$PHONE" --pid "$pid" >/dev/null 2>&1
+    backup_phone || say "Couldn't copy the app's data this time. Installing keeps it on the phone."
+  fi
   say "Installing on $NAME"
   xcrun devicectl device install app --device "$PHONE" "$app" > "$work/install.log" 2>&1 || {
     grep -iE 'error|reason' "$work/install.log" | head -4
     if grep -qi 'maximum number of' "$work/install.log"; then stop 16 "This iPhone already has three apps from free Apple IDs." "Delete one of them, then try again."; fi
     stop 19 "The iPhone refused the app. The reason is above." "Unlock the phone, keep it plugged in and try again."; }
+  (( had )) || restore_phone
   C[PHONE]=$PHONE; C[BUILD]=$NEW_BUILD; C[VERSION]=$NEW_VERSION; C[INSTALLED]=$(date -u +%Y-%m-%dT%H:%M:%SZ); C[PENDING]=""
   C[EXPIRES]=$(security cms -D -i "$app/embedded.mobileprovision" 2>/dev/null | plutil -extract ExpirationDate raw -o - -)
   save
+  [[ -n "$pid" && "$COMMAND" != install ]] && xcrun devicectl device process launch --device "$PHONE" "$id" >/dev/null 2>&1
   say "DONE: Sidequest $NEW_VERSION ($NEW_BUILD) is on $NAME. This copy is good until ${C[EXPIRES]}."
 }
 
@@ -127,13 +164,13 @@ auto_on() {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key><string>app.sidequest.updater</string>
-<key>ProgramArguments</key><array><string>/bin/zsh</string><string>$HOME_DIR/sidequest</string><string>update</string><string>--quiet</string></array>
-<key>StartInterval</key><integer>3600</integer><key>RunAtLoad</key><true/><key>ProcessType</key><string>Background</string>
+<key>ProgramArguments</key><array><string>/bin/zsh</string><string>$HOME_DIR/sidequest</string><string>tick</string></array>
+<key>StartInterval</key><integer>60</integer><key>RunAtLoad</key><true/><key>ProcessType</key><string>Background</string>
 <key>StandardOutPath</key><string>$LOG</string><key>StandardErrorPath</key><string>$LOG</string>
 </dict></plist>
 P
   launchctl bootout "gui/$UID/app.sidequest.updater" 2>/dev/null
-  launchctl bootstrap "gui/$UID" "$AGENT" && say "Automatic updates are on. This Mac checks every hour and installs when the phone is on the same Wi-Fi or plugged in."
+  launchctl bootstrap "gui/$UID" "$AGENT" && say "Automatic updates are on. This Mac looks for updates every hour, and within a minute of the phone being plugged in."
 }
 
 cmd_doctor() {
@@ -149,7 +186,7 @@ cmd_install() {
   # App names in Apple's system are unique worldwide, so each person gets their own.
   C[SQ_ID]="${SIDEQUEST_ID:-${C[SQ_ID]:-app.sidequest.${C[TEAM]:l}}}"
   mkdir -p "$HOME_DIR"
-  if [[ "$HERE" != "$HOME_DIR" ]]; then rm -rf "$HOME_DIR/signer"; cp -R "$HERE/signer" "$HOME_DIR/signer"; cp "$HERE/sidequest" "$HOME_DIR/sidequest"; chmod +x "$HOME_DIR/sidequest"; fi
+  if [[ "$HERE" != "$HOME_DIR" ]]; then rm -rf "$HOME_DIR/signer"; cp -R "$HERE/signer" "$HOME_DIR/signer"; cp "$HERE/sidequest" "$HOME_DIR/sidequest"; chmod +x "$HOME_DIR/sidequest"; [[ -f "$HERE/server.json" ]] && cp "$HERE/server.json" "$HOME_DIR/server.json"; fi
   sign_and_install
   [[ "${SIDEQUEST_NO_AUTO:-}" == 1 ]] || auto_on
   local out; if out=$(xcrun devicectl device process launch --device "$PHONE" "${C[SQ_ID]}" 2>&1); then say "Sidequest is open on the phone."; else
@@ -158,6 +195,19 @@ cmd_install() {
     else next "Unlock the iPhone and open Sidequest."; fi
   fi
 }
+
+# Runs every minute and costs almost nothing: looks for the phone's cable, and does the real check once an hour or on plug-in.
+cmd_tick() {
+  [[ -n "${C[PHONE]:-}" ]] || return 0
+  local now=$(date +%s) plugged=0 was=${C[PLUGGED]:-0}
+  ioreg -p IOUSB -l -w0 2>/dev/null | grep -q "\"${C[PHONE]//-/}\"" && plugged=1
+  [[ $plugged != $was ]] && { C[PLUGGED]=$plugged; save; }
+  if (( plugged && ! was )); then PLUGGED_IN=1; sleep 6; elif (( now - ${C[RAN]:-0} < 3600 )); then return 0; fi
+  # If this run fails, try again in five minutes, not in an hour.
+  C[RAN]=$((now - 3300)); save; QUIET=1
+  cmd_update; C[RAN]=$now; save
+}
+cmd_backup() { need_phone; is_installed || stop 31 "Sidequest isn't on this phone."; backup_phone || stop 32 "Couldn't read the app's data." "Unlock the phone and try again."; say "It's in: $BACKUPS"; }
 
 cmd_update() {
   [[ -n "${C[SQ_ID]:-}" ]] || stop 30 "Sidequest isn't set up on this Mac yet." "Run: ./sidequest install"
@@ -171,7 +221,7 @@ cmd_update() {
   [[ -z "${C[PENDING]:-}" ]] && C[PENDING]=$now; save
   need_xcode; need_phone
   # Installing closes the app. Wait for a moment when it isn't open, but not for more than a day.
-  if (( QUIET && left > 24 && now - C[PENDING] < 86400 )) && xcrun devicectl device info processes --device "$PHONE" 2>/dev/null | grep -q 'SideQuest.app/SideQuest'; then say "Sidequest is open on the phone. Trying again in an hour."; return; fi
+  if (( QUIET && ! PLUGGED_IN && left > 48 && now - C[PENDING] < 86400 )) && [[ -n "$(running_pid)" ]]; then say "Sidequest is open on the phone. Trying again in an hour."; return; fi
   sign_and_install
 }
 
@@ -184,7 +234,8 @@ cmd_remove() { launchctl bootout "gui/$UID/app.sidequest.updater" 2>/dev/null; r
 
 load; [[ -n "${SIDEQUEST_TEAM:-}" ]] && C[TEAM]=$SIDEQUEST_TEAM
 [[ "${2:-}" == --quiet ]] && QUIET=1
-case "${1:-help}" in
-  doctor|install|update|status|remove) cmd_$1 ;;
-  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+COMMAND="${1:-help}"
+case "$COMMAND" in
+  doctor|install|update|backup|tick|status|remove) cmd_$1 ;;
+  *) sed -n '2,/^setopt/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//' ;;
 esac

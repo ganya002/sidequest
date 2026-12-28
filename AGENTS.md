@@ -14,6 +14,8 @@ Sidequest is a free iPhone app a friend made. It isn't in the App Store, so it i
 
 - Developer Mode lowers the phone's protection a little. Apple says it should be used by people who understand that. It can be switched off again, and Sidequest then stops opening.
 - With a free Apple ID an app runs for 7 days per signature. The helper renews it automatically on a Mac. A free Apple ID allows 3 such apps on a phone.
+- With an account, quest history, the places quests were finished at, and proof photos and videos are stored on a server run by the friend who made Sidequest, and backed up on their Mac. Playing without an account keeps everything on the phone.
+- The zip holds that server's address (`installer/server.json`). It isn't a password, but it isn't public either. Don't post it.
 - Needed: iPhone 11 or newer on iOS 26.1 or later, a USB cable, and a computer.
 
 ## Choose the route
@@ -28,7 +30,7 @@ Sidequest is a free iPhone app a friend made. It isn't in the App Store, so it i
 
 ### A1. Get the installer
 
-If you are reading this inside the unzipped folder, use it. Otherwise:
+If you are reading this inside the unzipped folder a friend sent, use it. It connects the app to their server. The public copy below installs the same app without friends, squads and radio:
 
 ```bash
 git clone https://github.com/ganya002/sidequest.git && cd sidequest/installer
@@ -59,7 +61,7 @@ It changes nothing. Every stop prints `STOPPED:` with the reason and `NEXT:` wit
 - macOS may ask to use a signing key. The owner enters their Mac password and clicks **Always Allow**.
 - If it prints a `NEXT:` about trust, the owner opens **Settings, General, VPN & Device Management** on the phone, taps their Apple ID, taps **Trust**, then opens Sidequest.
 
-This also switches on automatic updates. The Mac checks every hour. New versions and the weekly renewal install by themselves when the phone is plugged in, or on the same Wi-Fi with the Mac awake.
+This also switches on automatic updates and renewals. On day 6 of 7 the app reminds the owner to plug the phone into this Mac. Within a minute of plugging in, the helper copies the app's data to this Mac, renews it, brings any new version, and opens it again. It also tries over the same Wi-Fi every hour from day 5 on. If the app was ever deleted, `install` puts the last saved progress back.
 
 ### A4. Confirm
 
@@ -70,8 +72,6 @@ Ask the owner to open Sidequest and tell you what they see. Then run:
 ```
 
 It should say `Automatic updates: on`. The downloaded folder can be deleted now.
-
-If the phone hasn't been plugged in for a while, connecting it by cable once a week always works.
 
 ---
 
@@ -112,7 +112,8 @@ Tools: [iloader](https://github.com/nab138/iloader/releases) installs apps from 
    `sidestore://source?url=https://raw.githubusercontent.com/ganya002/sidequest/main/source.json`
    Or in SideStore: Sources, +, and paste the `https` part.
 9. Install Sidequest from that source. If asked about app extensions, **keep** them. The Dynamic Island is one.
-10. Once a week, with the VPN on, open SideStore and refresh. New versions show up there as updates.
+10. For friends, squads and radio, open the link in `installer/server-link.txt` on the phone and tap **Use it**.
+11. On day 6 of 7 Sidequest reminds the owner, with a **Renew now** button that opens SideStore. The VPN has to be on. New versions show up in SideStore as updates.
 
 If SideStore won't cooperate, iloader can install the app directly with **Import IPA**, using the file from https://github.com/ganya002/sidequest/releases/latest. Then repeat that every week.
 

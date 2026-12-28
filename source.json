@@ -17,12 +17,12 @@
       "versions": [
         {
           "version": "1.0",
-          "buildVersion": "1",
+          "buildVersion": "2",
           "date": "2026-12-28",
-          "localizedDescription": "First public version: quests, the needle, the punch, the Dynamic Island and radio mic check.",
-          "downloadURL": "https://github.com/ganya002/sidequest/releases/download/v1.0-1/Sidequest.ipa",
-          "size": 10598124,
-          "sha256": "c25e55b9f22ca39ff077dfb47af696dc218c843ef50a50ac9fd42e76a9ec6bd8",
+          "localizedDescription": "Accounts, friends, squads and squad radio. Your progress can now be saved on a server too, and day 6 comes with a reminder.",
+          "downloadURL": "https://github.com/ganya002/sidequest/releases/download/v1.0-2/Sidequest.ipa",
+          "size": 10669108,
+          "sha256": "fa9724bf8835da489615fed7c5fb826a0007327097b367166d84a02e410320e1",
           "minOSVersion": "26.1"
         }
       ],
