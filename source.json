@@ -1,0 +1,41 @@
+{
+  "name": "Sidequest",
+  "identifier": "app.sidequest.source",
+  "sourceURL": "https://raw.githubusercontent.com/ganya002/sidequest/main/source.json",
+  "iconURL": "https://raw.githubusercontent.com/ganya002/sidequest/main/icon.png",
+  "tintColor": "#FF5B1F",
+  "apps": [
+    {
+      "name": "Sidequest",
+      "bundleIdentifier": "app.sidequest",
+      "developerName": "ganya002",
+      "subtitle": "There is a quest around the corner",
+      "localizedDescription": "Short, odd, free quests at real places near you.",
+      "iconURL": "https://raw.githubusercontent.com/ganya002/sidequest/main/icon.png",
+      "tintColor": "#FF5B1F",
+      "category": "games",
+      "versions": [
+        {
+          "version": "1.0",
+          "buildVersion": "1",
+          "date": "2026-12-28",
+          "localizedDescription": "First public version: quests, the needle, the punch, the Dynamic Island and radio mic check.",
+          "downloadURL": "https://github.com/ganya002/sidequest/releases/download/v1.0-1/Sidequest.ipa",
+          "size": 10598124,
+          "sha256": "c25e55b9f22ca39ff077dfb47af696dc218c843ef50a50ac9fd42e76a9ec6bd8",
+          "minOSVersion": "26.1"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCameraUsageDescription": "Sidequest uses the camera when you take a proof photo for a quest.",
+          "NSFocusStatusUsageDescription": "Sidequest pauses your radio while a Focus is on, so friends can't interrupt you.",
+          "NSLocationWhenInUseUsageDescription": "Sidequest uses your location to find real places near you and to check that you reached one. While a quest is under way it keeps counting down the distance on your Lock Screen and in the Dynamic Island.",
+          "NSMicrophoneUsageDescription": "Sidequest uses the microphone while you hold the talk button, and for sound when you film a quest video."
+        }
+      }
+    }
+  ],
+  "news": []
+}

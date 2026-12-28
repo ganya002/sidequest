@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "build": 1,
+  "date": "2026-12-28",
+  "notes": "First public version: quests, the needle, the punch, the Dynamic Island and radio mic check.",
+  "ipa": "https://github.com/ganya002/sidequest/releases/download/v1.0-1/Sidequest.ipa",
+  "size": 10598124,
+  "sha256": "c25e55b9f22ca39ff077dfb47af696dc218c843ef50a50ac9fd42e76a9ec6bd8",
+  "minOS": "26.1"
+}
