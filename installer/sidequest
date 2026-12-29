@@ -14,7 +14,7 @@ HOME_DIR="${SIDEQUEST_HOME:-$HOME/Library/Application Support/Sidequest}"
 AGENT="$HOME/Library/LaunchAgents/app.sidequest.updater.plist"
 PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 HERE="${0:A:h}"; CONFIG="$HOME_DIR/config"; LOG="$HOME_DIR/update.log"
-QUIET=0; PLUGGED_IN=0
+QUIET=0; ASKED=0; WHY=""
 BACKUPS="$HOME_DIR/phone-backup"; DATA=("Library/Application Support" "Documents" "Library/Preferences")
 typeset -A C; C=()
 
@@ -76,6 +76,26 @@ fetch_feed() {
 
 is_installed() { xcrun devicectl device info apps --device "$PHONE" --bundle-id "${C[SQ_ID]}" 2>/dev/null | grep -q "${C[SQ_ID]}"; }
 running_pid() { xcrun devicectl device info processes --device "$PHONE" 2>/dev/null | awk '/SideQuest.app\/SideQuest *$/ {print $1; exit}'; }
+
+# Asks the app whether now is a good time. Sets ASKED=1 when the player tapped "Update now".
+# Yes means: closed for 60 seconds, no quest under way, no squad radio playing.
+good_time() {
+  local file=$(mktemp) now=$(date +%s) left=${1:-999} pid open since asked installed; ASKED=0; WHY=""
+  pid=$(running_pid)
+  if ! xcrun devicectl device copy from --device "$PHONE" --domain-type appDataContainer --domain-identifier "${C[SQ_ID]}" --source "Library/Application Support/update-gate.json" --destination "$file" >/dev/null 2>&1 || [[ -z "$(json "$file" since)" ]]; then
+    rm -f "$file"; [[ -z "$pid" ]] && return 0; WHY="Sidequest is open"; return 1   # an older app that leaves no note
+  fi
+  open=$(json "$file" open); since=$(json "$file" since); asked=$(json "$file" asked)
+  local quest=$(json "$file" quest) radio=$(json "$file" radio); rm -f "$file"
+  installed=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "${C[INSTALLED]:-1970-01-01T00:00:00Z}" +%s 2>/dev/null || print 0)
+  (( asked > installed && now - asked < 3600 )) && { ASKED=1; return 0; }
+  [[ "$open" == true && -n "$pid" ]] && { WHY="Sidequest is open"; return 1; }
+  [[ "$open" == false ]] && (( now - since < 60 )) && { WHY="Sidequest was only just closed"; return 1; }
+  [[ "$radio" == true && -n "$pid" ]] && { WHY="squad radio is on"; return 1; }
+  # A forgotten quest may wait, but not until the app stops opening. Quests survive an update.
+  [[ "$quest" == true ]] && (( left > 24 )) && { WHY="a quest is under way"; return 1; }
+  return 0
+}
 
 # Copies everything the app has stored to this Mac. Keeps the five newest copies.
 backup_phone() {
@@ -153,7 +173,7 @@ sign_and_install() {
   C[PHONE]=$PHONE; C[BUILD]=$NEW_BUILD; C[VERSION]=$NEW_VERSION; C[INSTALLED]=$(date -u +%Y-%m-%dT%H:%M:%SZ); C[PENDING]=""
   C[EXPIRES]=$(security cms -D -i "$app/embedded.mobileprovision" 2>/dev/null | plutil -extract ExpirationDate raw -o - -)
   save
-  [[ -n "$pid" && "$COMMAND" != install ]] && xcrun devicectl device process launch --device "$PHONE" "$id" >/dev/null 2>&1
+  (( ${ASKED:-0} )) && xcrun devicectl device process launch --device "$PHONE" "$id" >/dev/null 2>&1
   say "DONE: Sidequest $NEW_VERSION ($NEW_BUILD) is on $NAME. This copy is good until ${C[EXPIRES]}."
 }
 
@@ -199,12 +219,21 @@ cmd_install() {
 # Runs every minute and costs almost nothing: looks for the phone's cable, and does the real check once an hour or on plug-in.
 cmd_tick() {
   [[ -n "${C[PHONE]:-}" ]] || return 0
-  local now=$(date +%s) plugged=0 was=${C[PLUGGED]:-0}
+  QUIET=1; ASKED=0
+  local now=$(date +%s) plugged=0 was=${C[PLUGGED]:-0} due=0
   ioreg -p IOUSB -l -w0 2>/dev/null | grep -q "\"${C[PHONE]//-/}\"" && plugged=1
   [[ $plugged != $was ]] && { C[PLUGGED]=$plugged; save; }
-  if (( plugged && ! was )); then PLUGGED_IN=1; sleep 6; elif (( now - ${C[RAN]:-0} < 3600 )); then return 0; fi
+  (( now - ${C[RAN]:-0} >= 3600 )) && due=1
+  (( plugged && ! was )) && { due=1; sleep 6; }
+  # While an update waits, look every minute for the right moment. Otherwise look for a tap on "Update now": every minute by cable, every five without.
+  if (( ! due )); then
+    [[ -n "${C[WAIT]:-}" ]] || (( plugged || now - ${C[LOOKED]:-0} >= 300 )) || return 0
+    C[LOOKED]=$now; save
+    find_phone || return 0
+    if [[ -n "${C[WAIT]:-}" ]]; then good_time 999 || { (( ! ASKED )) && return 0; }; else good_time 999; (( ASKED )) || return 0; fi
+  fi
   # If this run fails, try again in five minutes, not in an hour.
-  C[RAN]=$((now - 3300)); save; QUIET=1
+  C[RAN]=$((now - 3300)); save
   cmd_update; C[RAN]=$now; save
 }
 cmd_backup() { need_phone; is_installed || stop 31 "Sidequest isn't on this phone."; backup_phone || stop 32 "Couldn't read the app's data." "Unlock the phone and try again."; say "It's in: $BACKUPS"; }
@@ -212,16 +241,18 @@ cmd_backup() { need_phone; is_installed || stop 31 "Sidequest isn't on this phon
 cmd_update() {
   [[ -n "${C[SQ_ID]:-}" ]] || stop 30 "Sidequest isn't set up on this Mac yet." "Run: ./sidequest install"
   [[ -f "$LOG" && $(stat -f %z "$LOG") -gt 200000 ]] && : > "$LOG"
-  (( QUIET )) && say "--- $(date '+%Y-%m-%d %H:%M')"
+  (( QUIET )) && [[ -z "${C[WAIT]:-}" ]] && say "--- $(date '+%Y-%m-%d %H:%M')"
   fetch_feed; C[CHECKED]=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   local now=$(date +%s) left=0
   [[ -n "${C[EXPIRES]:-}" ]] && left=$(( ($(date -j -u -f %Y-%m-%dT%H:%M:%SZ "${C[EXPIRES]}" +%s 2>/dev/null || print 0) - now) / 3600 ))
   local newer=0; (( NEW_BUILD > ${C[BUILD]:-0} )) && newer=1
-  if (( ! newer && left > 72 )); then save; say "Up to date: ${C[VERSION]} (${C[BUILD]}), good for $((left / 24)) more days."; return; fi
-  [[ -z "${C[PENDING]:-}" ]] && C[PENDING]=$now; save
+  if (( ! newer && left > 72 && ! ${ASKED:-0} )); then C[WAIT]=""; save; say "Up to date: ${C[VERSION]} (${C[BUILD]}), good for $((left / 24)) more days."; return; fi
+  if (( QUIET )); then
+    find_phone || stop 12 "The phone isn't in reach."
+    good_time $left || { [[ "${C[WAIT]:-}" == "$WHY" ]] || say "Waiting: $WHY."; C[WAIT]="$WHY"; save; return 0; }
+  fi
+  C[WAIT]=""; save
   need_xcode; need_phone
-  # Installing closes the app. Wait for a moment when it isn't open, but not for more than a day.
-  if (( QUIET && ! PLUGGED_IN && left > 48 && now - C[PENDING] < 86400 )) && [[ -n "$(running_pid)" ]]; then say "Sidequest is open on the phone. Trying again in an hour."; return; fi
   sign_and_install
 }
 

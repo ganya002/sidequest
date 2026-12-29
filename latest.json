@@ -1,10 +1,10 @@
 {
   "version": "1.0",
-  "build": 5,
-  "date": "2026-12-28",
-  "notes": "The talk key reacts instantly and turns orange when the mic is really on. A calmer main screen and less text everywhere.",
-  "ipa": "https://github.com/ganya002/sidequest/releases/download/v1.0-5/Sidequest.ipa",
-  "size": 10789318,
-  "sha256": "b7dba3ced65042d258566e6b7459d4058673ddeb5eabbd5be825433d88ffd6fe",
+  "build": 6,
+  "date": "2026-12-29",
+  "notes": "Fresh quests every time, written for each place. No more repeats. Longer trips give more XP, updates wait for a good moment, and you can update from Settings.",
+  "ipa": "https://github.com/ganya002/sidequest/releases/download/v1.0-6/Sidequest.ipa",
+  "size": 10837426,
+  "sha256": "d58680a82c393699ebe0fe7d1655ecacd4d4bf52359db983104de27277dd3414",
   "minOS": "26.1"
 }
